@@ -1,0 +1,74 @@
+/*
+Program Number: 49
+Student Name: R.Vaikunth; Roll Number: IMT2023566
+Date: 11/05/2025
+Description: This program implements semaphore to protect critical section
+	     b. protect shared memory from concurrent write access
+*/
+
+#include <stdio.h>
+#include <unistd.h>	//for fork() and W_OK
+#include <sys/wait.h>	//fro waitpid()
+#include <sys/sem.h>	//for semget(), semop() and struct sembuf
+#include <sys/shm.h>	//for shmget(), shmat(), shmctl() and smhdt()
+
+union semun
+{
+    int val;
+    struct semid_ds *buf;
+    unsigned short int *array;
+};
+
+int main()
+{
+    union semun arg;
+
+    // Set up a shared memory.
+    key_t key = ftok(".", 'a');
+    int shmid = shmget(key, 1024, IPC_CREAT | 0744);
+    int semid = semget(key, 1, IPC_CREAT | 0744);
+    char *data = shmat(shmid, (void *)0, 0);
+
+    int pid = fork();
+    if (!pid)
+    {
+        // Lock from child process.
+        struct sembuf buf = {0, -1, SEM_UNDO};
+        int retval = semop(semid, &buf, 1);
+        printf("Child is writing\n");
+        printf("Enter the text: ");
+        scanf("%[^\n]s", data);
+        printf("Data written by child \n");
+
+        // Unlock from child.
+        buf.sem_op = 1;
+        semop(semid, &buf, 1);
+        return 0;
+    }
+    else
+    {
+        // Lock from parent.
+        struct sembuf buf = {0, -1, SEM_UNDO};
+        int retval = semop(semid, &buf, 1);
+        int wstatus;
+        printf("Parent is writing\n");
+        printf("Enter the text: ");
+        scanf("%[^\n]s", data);
+        printf("Data written by Parent\n");
+        buf.sem_op = 1;
+
+        // Wait for user to press return.
+        getchar();
+        getchar();
+
+        // Unlock from parent.
+        semop(semid, &buf, 1);
+        waitpid(pid, &wstatus, W_OK);
+    }
+
+    // Fetch data from the shared memory.
+    printf("Data: %s\n", data);
+    shmdt(data);
+    shmctl(shmid, IPC_RMID, NULL);
+    return (0);
+}
