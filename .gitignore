@@ -1,0 +1,25 @@
+
+# Compiled executables
+a.out
+*.o
+*.so
+*.out
+
+# Project-specific compiled binaries
+HOL1/dummy
+HOL1/dummy2
+
+# Debugging files
+*.core
+core
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-generated files
+.DS_Store
+Thumbs.db
