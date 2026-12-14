@@ -1,0 +1,3 @@
+hello!!
+Please copy the contents of this file to destination.txt
+thanks!!
